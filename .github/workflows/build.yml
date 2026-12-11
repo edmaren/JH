@@ -1,0 +1,116 @@
+name: build
+
+# Build downloadable artifacts. Runs only when started by hand; releases are created manually.
+on:
+  # Manual runs can build from the branch selected in GitHub Actions.
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-main
+  cancel-in-progress: false
+
+jobs:
+  ps5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare the versioned build
+        run: |
+          cp -a app "$RUNNER_TEMP/app"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          app = pathlib.Path(os.environ["RUNNER_TEMP"]) / "app"
+          source = (app / "version.js").read_text(encoding="utf-8")
+          match = re.search(r'\bvar VERSION = "((?:0|[1-9][0-9]?)\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2}))";', source)
+          if not match:
+              raise SystemExit("app/version.js must declare a version in major.minor.patch format within the PS5 limits")
+          version = match[1]
+          major, minor, patch = map(int, version.split("."))
+          p = app / "app.json"
+          c = json.loads(p.read_text(encoding="utf-8"))
+          c["version"] = f"{major:02d}.{minor:03d}.{patch:03d}"
+          p.write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"APP_DIR={app}\nRELEASE_TAG=v{version}\n")
+          PY
+          # app.log names the build that wrote it: a draft rebuilt with the same version is otherwise
+          # indistinguishable from the one before it. A local build keeps the committed "dev".
+          printf 'var BUILD = { commit: "%s", built: "%s" };\n\nexport { BUILD };\n' \
+            "${GITHUB_SHA:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/app/build.js"
+          cat "$RUNNER_TEMP/app/build.js"
+          grep 'var VERSION' "$RUNNER_TEMP/app/version.js"
+          grep '"version"' "$RUNNER_TEMP/app/app.json"
+
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang-18 llvm-18 llvm-18-dev cmake ninja-build nodejs npm python3-venv \
+            zlib1g-dev build-essential pkg-config unzip zip curl zstd exfatprogs exfat-fuse \
+            nasm
+          # The build wants unversioned clang and llvm-config in --llvm.
+          for tool in clang clang++ llvm-config; do
+            sudo ln -sf "/usr/bin/$tool-18" "/usr/local/bin/$tool"
+          done
+          clang --version | head -1
+          llvm-config --version
+          nasm --version
+
+      - name: Install the Python dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -r ps5-react/requirements.txt
+          # The build spawns python3 for its own tools, so the venv goes on PATH.
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Check the exfat packaging
+        run: |
+          mkdir -p "$RUNNER_TEMP/check/payload"
+          printf 'eboot' > "$RUNNER_TEMP/check/payload/eboot.bin"
+          # Big enough that the image gets the same geometry as the real one.
+          head -c 24000000 /dev/urandom > "$RUNNER_TEMP/check/payload/data.bin"
+          sudo bash packaging/make-exfat.sh "$RUNNER_TEMP/check/payload" \
+            "$RUNNER_TEMP/check/check.exfat" CHECK
+
+      - name: Cache the downloaded sources
+        uses: actions/cache@v4
+        with:
+          path: ps5-react/.deps
+          key: deps-${{ hashFiles('ps5-react/dependencies.lock.json') }}
+
+      - name: Build
+        working-directory: ps5-react
+        run: python3 tools/build_ps5.py --app-dir "$APP_DIR" --llvm /usr/bin
+
+      - name: Package
+        run: |
+          sudo bash packaging/make-exfat.sh ps5-react/dist/PPSA98520 PPSA98520.exfat fdlps
+          # The in-app updater fetches one name, for an image install: the image
+          # alone at the root of update.zip.
+          zip -q -X -j update.zip PPSA98520.exfat
+          # The versioned ZIP contains the full app folder (data/homebrew/PPSA98520).
+          # The updater extracts it over the install dir with backup + rollback.
+          folder_zip="javierhelicon-Store-${RELEASE_TAG}.zip"
+          (cd ps5-react/dist && zip -q -X -r "$GITHUB_WORKSPACE/$folder_zip" PPSA98520)
+          unzip -l update.zip
+          unzip -l "$folder_zip" | head -20
+          ls -l PPSA98520.exfat update.zip "$folder_zip" ps5-react/dist/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: javierhelicon Store
+          path: |
+            PPSA98520.exfat
+            update.zip
+            javierhelicon-Store-${{ env.RELEASE_TAG }}.zip
+            ps5-react/dist/PPSA98520.receipt.json
+          if-no-files-found: error

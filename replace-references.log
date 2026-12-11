@@ -1,0 +1,75 @@
+=== REPLACE REFERENCES AND FILENAMES ===
+Branch: main
+Content updated: .github/ISSUE_TEMPLATE/broken-link.yml
+Content updated: .github/ISSUE_TEMPLATE/bug_report.yml
+Content updated: .github/ISSUE_TEMPLATE/config.yml
+Content updated: .github/ISSUE_TEMPLATE/feature_request.yml
+Content updated: .github/ISSUE_TEMPLATE/game_report.yml
+Content updated: .github/workflows/build.yml
+Content updated: README.md
+Content updated: app/browse/AddedRail.jsx
+Content updated: app/browse/genre-art.js
+Content updated: app/forge/auto-start.js
+Content updated: app/forge/auto-start.test.mjs
+Content updated: app/game/DownloadButton.jsx
+Content updated: app/game/DownloadTipsDialog.jsx
+Content updated: app/game/StreamChoiceDialog.jsx
+Content updated: app/game/index.jsx
+Content updated: app/game/sources.js
+Content updated: app/i18n/locales/en.json
+Content updated: app/i18n/locales/es.json
+Content updated: app/i18n/locales/fr.json
+Content updated: app/i18n/locales/ja.json
+Content updated: app/i18n/locales/pt-PT.json
+Content updated: app/index.jsx
+Content updated: app/search/index.jsx
+Content updated: app/search/match.js
+Content updated: app/state/backup.js
+Content updated: app/state/catalog.js
+Content updated: app/state/dlpsgame.js
+Content updated: app/state/dlpsgame.test.mjs
+Content updated: app/state/download-queue-streaming.test.mjs
+Content updated: app/state/download-queue.js
+Content updated: app/state/install-location.js
+Content updated: app/state/multipart.test.mjs
+Content updated: app/state/pkg-helper.js
+Content updated: app/state/pkg-mode.js
+Content updated: app/state/release-sets.js
+Content updated: app/state/update.js
+Content updated: app/ui/Bgm.jsx
+Content updated: app/ui/CatalogLoading.jsx
+Content updated: app/ui/SettingsScreen.jsx
+Content updated: app/ui/Sidebar.jsx
+Content updated: app/ui/colors.js
+Content updated: app/ui/tokens.js
+Content updated: packaging/make-exfat.sh
+Content updated: packaging/make_release.py
+Content updated: packaging/preview-single.sh
+Content updated: packaging/setup.sh
+Content updated: ps5-react/CHANGELOG.md
+Content updated: ps5-react/docs/HARDWARE.md
+Content updated: ps5-react/runtime/js/native.test.mjs
+Content updated: ps5-react/tools/test_archives.py
+Content updated: ps5-react/tools/tests/browser_capture_test.c
+Content updated: tools/catalog-update.py
+Content updated: tools/zstd-snapshot.mjs
+Renamed: ./app/state/dlpsgame.js -> ./app/state/javierhelicon.js
+Renamed: ./app/state/dlpsgame.test.mjs -> ./app/state/javierhelicon.test.mjs
+[main f5cd588] Replace references
+ 55 files changed, 372 insertions(+), 302 deletions(-)
+ rename app/state/{dlpsgame.js => javierhelicon.js} (95%)
+ rename app/state/{dlpsgame.test.mjs => javierhelicon.test.mjs} (60%)
+ create mode 100644 package-lock.json
+ create mode 100644 replace-references.log
+To https://github.com/edmaren/JH
+   ed1a1a7..f5cd588  main -> main
+branch 'main' set up to track 'origin/main'.
+
+=== PROCESS COMPLETED ===
+Text references replaced.
+Files and directories renamed.
+Commit: Replace references
+Push completed.
+GitHub Actions:
+Log: /workspaces/JH/replace-references.log
+Proceso terminado. Pulsa ENTER para cerrar...

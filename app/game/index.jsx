@@ -1,0 +1,143 @@
+// ../pub-game-store/native/game/index.jsx
+// reconstructed from the esbuild bundle in eboot.bin
+
+import '../assets/Inter-Regular.ttf';
+import { jsx, jsxs } from 'react/jsx-runtime';
+import { useEffect, useMemo, useState } from 'react';
+import { BrowserCaptureDialog } from '../downloads/BrowserCaptureDialog.jsx';
+import { URLDialog } from '../downloads/URLDialog.jsx';
+import { FreeSpaceDialog } from './FreeSpaceDialog.jsx';
+import { DownloadTipsDialog } from './DownloadTipsDialog.jsx';
+import { StreamChoiceDialog } from './StreamChoiceDialog.jsx';
+import { About } from './About.jsx';
+import { GameFacts } from './GameFacts.jsx';
+import { GameHero } from './GameHero.jsx';
+import { InstallToast, TOAST_MS } from './InstallToast.jsx';
+import { MediaGallery } from './MediaGallery.jsx';
+import { OptionsSheet } from './OptionsSheet.jsx';
+import { ShotViewer } from './ShotViewer.jsx';
+import { SourcePicker } from './SourcePicker.jsx';
+import { VersionSheet } from './VersionSheet.jsx';
+import { useT } from '../i18n/index.js';
+import { detailState, loadDetail, relatedGames, retryDetail } from '../state/catalog.js';
+import { downloadQueue } from '../state/downloads.js';
+import { useNavActions } from '../state/nav.jsx';
+import { useStoreState } from '../state/store.jsx';
+import { Button2 } from '../ui/Button.jsx';
+import { LoadingMark } from '../ui/CatalogLoading.jsx';
+import { GameCard, useFavoriteAction } from '../ui/GameCard.jsx';
+import { SectionHeader } from '../ui/SectionHeader.jsx';
+import { lightGame, unlight } from '../ui/lightBar.js';
+import { playNotify } from '../ui/sounds.js';
+import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/core';
+
+  var CARD_WIDTH2 = 189;
+  function Related({ games: games2, onOpenGame }) {
+    const t2 = useT();
+    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { marginTop: 120 }, children: [
+      /* @__PURE__ */ (0, jsx)(SectionHeader, { title: t2("game.moreLikeThis") }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", columnGap: 24 }, children: games2.slice(0, 5).map(
+        (other) => /* @__PURE__ */ (0, jsx)(GameCard, { game: other, width: CARD_WIDTH2, onPress: () => onOpenGame(other) }, other.id)
+      ) })
+    ] });
+  }
+  function GameScreen({ game, download, onBack, onOpenGame }) {
+    const t2 = useT();
+    const [dialog, setDialog] = (0, useState)(null);
+    const [captureJob, setCaptureJob] = (0, useState)(null);
+    const [toast, setToast] = (0, useState)(null);
+    const [viewing, setViewing] = (0, useState)(null);
+    const { focusLater } = useNavActions();
+    const Dialog = { source: SourcePicker, options: OptionsSheet, version: VersionSheet, tips: DownloadTipsDialog, stream: StreamChoiceDialog, space: FreeSpaceDialog }[dialog?.kind] ?? URLDialog;
+    // relatedGames scans every game in the catalog (state/catalog.js): one pass per render of
+    // this screen is what a page used to cost. The store's feed tick is the only thing that
+    // changes its result — a ZSTD merge that added games — so the pass runs for this game and
+    // for each such merge, not for every focus or dialog change.
+    const { feedTick } = useStoreState();
+    const related = (0, useMemo)(() => relatedGames(game), [game, feedTick]);
+    const about = game.about.filter((text) => text.trim());
+    // The game's own page on javierhelicon.com: description, screenshots and download blocks, read when it
+    // opens; the catalog announces it, and the store's feed tick redraws this screen.
+    (0, useEffect)(() => {
+      void loadDetail(game);
+    }, [game.id]);
+    const reading = detailState(game);
+    // The mark stays up until the description is read and the background has loaded, or failed (a stalled
+    // image gives up after BACKDROP_MS once the page is read, so the mark cannot stay for good).
+    const [backdrop, setBackdrop] = (0, useState)(false);
+    const [gaveUp, setGaveUp] = (0, useState)(false);
+    const read = reading !== "idle" && reading !== "loading";
+    (0, useEffect)(() => {
+      if (!read || backdrop) return void 0;
+      const id = setTimeout(() => setGaveUp(true), 8e3);
+      return () => clearTimeout(id);
+    }, [read, backdrop]);
+    const loading = reading !== "error" && (!read || !(backdrop || gaveUp));
+    const retry = () => {
+      retryDetail(game);
+      void loadDetail(game);
+    };
+    (0, useEffect)(() => {
+      const key = `page:${game.id}`;
+      lightGame(key, game);
+      return () => unlight(key);
+    }, [game.id]);
+    (0, useEffect)(() => {
+      if (!toast) return void 0;
+      playNotify();
+      const timer = setTimeout(() => setToast(null), TOAST_MS);
+      return () => clearTimeout(timer);
+    }, [toast]);
+    (0, useEffect)(() => {
+      let known;
+      const queued = (jobs) => jobs.filter((job2) => job2.gameId === game.id).length;
+      try {
+        return downloadQueue().subscribe((jobs) => {
+          setCaptureJob(jobs.find((job2) => job2.gameId === game.id && job2.captureState) || null);
+          const count = queued(jobs);
+          if (known !== void 0 && count > known) setToast("started");
+          known = count;
+        });
+      } catch {
+        return void 0;
+      }
+    }, [game.id]);
+    const onAction = useFavoriteAction(game);
+    const back2 = () => {
+      onBack();
+      return true;
+    };
+    return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { position: "relative", flex: 1 }, children: [
+      /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1 }, children: [
+        /* @__PURE__ */ (0, jsx)(GameHero, { onBackdrop: setBackdrop, onRequestDialog: setDialog, game, download, onBack, onDownloaded: () => setToast("complete") }),
+        /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 60, paddingBottom: 96 }, children: [
+          /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 84 }, children: [
+            /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1052, gap: 84 }, children: [
+              game.shots.length > 0 ? /* @__PURE__ */ (0, jsx)(MediaGallery, { shots: game.shots, nextDown: about.length > 0 ? "game:about" : void 0, onOpen: setViewing }) : null,
+              about.length > 0 ? /* @__PURE__ */ (0, jsx)(About, { paragraphs: about }) : null
+            ] }),
+            /* @__PURE__ */ (0, jsx)(GameFacts, { game })
+          ] }),
+          related.length > 0 ? /* @__PURE__ */ (0, jsx)(Related, { games: related, onOpenGame }) : null
+        ] })
+      ] }),
+      viewing === null ? null : /* @__PURE__ */ (0, jsx)(ShotViewer, { shots: game.shots, start: viewing, onClose: (index) => {
+        setViewing(null);
+        focusLater(`game:shot:${index}`);
+      } }),
+      // In front of the page while its description, screenshots and sources are read from the site.
+      loading ? /* @__PURE__ */ (0, jsx)(LoadingMark, { text: t2("game.loading") }) : null,
+      reading === "error" ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", gap: 30, backgroundColor: "#0c0e13eb" }, children: [
+        /* @__PURE__ */ (0, jsx)(Text, { style: { width: 900, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#eeeeee", textAlign: "center", lineHeight: 38 }, children: t2("game.loadFailed") }),
+        /* @__PURE__ */ (0, jsx)(Button2, { label: t2("catalog.retry"), focusKey: "game:retry", autoFocus: true, onPress: retry })
+      ] }) : null,
+      captureJob ? /* @__PURE__ */ (0, jsx)(BrowserCaptureDialog, { job: captureJob }, captureJob.id) : null,
+      dialog ? /* @__PURE__ */ (0, jsx)(Dialog, { ...dialog, onClose: () => {
+        setDialog(null);
+        focusLater(dialog.from ?? `download:${game.id}`);
+      } }) : null,
+      /* @__PURE__ */ (0, jsx)(AnimatePresence, { children: toast ? /* @__PURE__ */ (0, jsx)(InstallToast, { game, started: toast === "started" }, toast) : null })
+    ] }) });
+  }
+
+export { GameScreen };

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/half144/ps5-react/main/app.schema.json",
+  "titleId": "PPSA98520",
+  "contentId": "UP9000-PPSA98520_00-FDLPSSTORE000000",
+  "name": "FuckDLPSTeam",
+  "version": "01.000.003",
+  "render": { "width": 1920, "height": 1080 },
+  "surface": { "width": 1920, "height": 1080 },
+  "refreshRate": 60,
+  "textFonts": ["chinese", "chinese-traditional", "japanese", "korean", "bengali", "devanagari", "arabic"],
+  "resources": ["i18n/locales", "assets/bgm"],
+  "filesystemAccess": "console",
+  "networking": true,
+  "video": true,
+  "timeoutSeconds": 0
+}
